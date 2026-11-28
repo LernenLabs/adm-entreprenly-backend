@@ -1,6 +1,7 @@
 package online.entreprenly.platform.chatbot.support;
 
 import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
+import online.entreprenly.platform.chatbot.domain.model.valueobjects.OrderStatus;
 import online.entreprenly.platform.chatbot.domain.repositories.ChatOrderRepository;
 
 import java.util.ArrayList;
@@ -56,5 +57,13 @@ public class InMemoryChatOrderRepository implements ChatOrderRepository {
         }
         store.put(order.getId(), order);
         return order;
+    }
+
+    @Override
+    public synchronized boolean updateStatusIfPending(Long orderId, OrderStatus status) {
+        var order = store.get(orderId);
+        if (order == null || !order.isPending()) return false;
+        order.changeStatus(status);
+        return true;
     }
 }

@@ -52,10 +52,12 @@ public class UserDetailsImpl implements UserDetails {
     }
 
     public static UserDetailsImpl build(User user) {
-        var authorities = user.getRoles().stream()
-                .map(role -> role.getName().name())
-                .map(SimpleGrantedAuthority::new)
-                .collect(Collectors.toList());
+        var authorities = user.isCustomer()
+                ? java.util.List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))
+                : user.getRoles().stream()
+                        .map(role -> role.getName().name())
+                        .map(SimpleGrantedAuthority::new)
+                        .collect(Collectors.toList());
         return new UserDetailsImpl(
                 user.getEmail(),
                 user.ownerEmail(),

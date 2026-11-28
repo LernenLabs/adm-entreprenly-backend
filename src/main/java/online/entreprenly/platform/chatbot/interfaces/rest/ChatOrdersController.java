@@ -3,6 +3,9 @@ package online.entreprenly.platform.chatbot.interfaces.rest;
 import online.entreprenly.platform.chatbot.application.commandservices.ChatOrderCommandService;
 import online.entreprenly.platform.chatbot.application.internal.outboundservices.acl.SellerEmailResolver;
 import online.entreprenly.platform.chatbot.application.queryservices.ChatOrderQueryService;
+import online.entreprenly.platform.chatbot.application.queryservices.ConversationQueryService;
+import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
+import online.entreprenly.platform.chatbot.domain.model.queries.GetConversationByIdQuery;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetAllChatOrdersQuery;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetChatOrderByIdQuery;
 import online.entreprenly.platform.chatbot.interfaces.rest.resources.ChatOrderResource;
@@ -44,15 +47,18 @@ public class ChatOrdersController {
     private final ChatOrderQueryService queryService;
     private final SellerEmailResolver sellerEmailResolver;
     private final ChatbotSubscriptionGuard subscriptionGuard;
+    private final ConversationQueryService conversationQueryService;
 
     public ChatOrdersController(ChatOrderCommandService commandService,
                                 ChatOrderQueryService queryService,
                                 SellerEmailResolver sellerEmailResolver,
-                                ChatbotSubscriptionGuard subscriptionGuard) {
+                                ChatbotSubscriptionGuard subscriptionGuard,
+                                ConversationQueryService conversationQueryService) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.sellerEmailResolver = sellerEmailResolver;
         this.subscriptionGuard = subscriptionGuard;
+        this.conversationQueryService = conversationQueryService;
     }
 
     @GetMapping
@@ -82,6 +88,7 @@ public class ChatOrdersController {
                                                           Authentication authentication) {
         if (!subscriptionGuard.canAccess(authentication)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return queryService.handle(new GetChatOrderByIdQuery(orderId))
+                .filter(order -> canAccessOrder(order, authentication))
                 .map(ChatOrderResourceFromEntityAssembler::toResourceFromEntity)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -118,9 +125,21 @@ public class ChatOrdersController {
                                          @Valid @RequestBody UpdateChatOrderResource resource,
                                          Authentication authentication) {
         if (!subscriptionGuard.canAccess(authentication)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        var order = queryService.handle(new GetChatOrderByIdQuery(orderId));
+        if (order.isEmpty() || !canAccessOrder(order.get(), authentication)) {
+            return ResponseEntity.notFound().build();
+        }
         var command = UpdateChatOrderCommandFromResourceAssembler.toCommandFromResource(orderId, resource);
         var result = commandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, ChatOrderResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
+    }
+
+    private boolean canAccessOrder(ChatOrder order, Authentication authentication) {
+        if (!order.isStorefront()) return true;
+        var sellerId = sellerEmailResolver.resolveSellerId(authentication.getName());
+        return sellerId.isPresent()
+                && conversationQueryService.handle(new GetConversationByIdQuery(order.getConversationId()))
+                .filter(conversation -> sellerId.get().equals(conversation.getSellerId())).isPresent();
     }
 }

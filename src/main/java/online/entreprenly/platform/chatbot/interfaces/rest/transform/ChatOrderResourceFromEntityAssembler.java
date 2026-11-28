@@ -28,6 +28,7 @@ public final class ChatOrderResourceFromEntityAssembler {
                 order.isHasReceipt(),
                 order.getRejectionCount(),
                 order.getCreatedAt(),
-                order.getReceiptImage());
+                order.getReceiptImage(),
+                order.isStorefront());
     }
 }

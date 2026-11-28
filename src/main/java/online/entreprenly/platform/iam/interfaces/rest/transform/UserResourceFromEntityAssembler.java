@@ -15,7 +15,8 @@ public class UserResourceFromEntityAssembler {
      * @return user resource
      */
     public static UserResource toResourceFromEntity(User user) {
-        var roles = user.getRoles().stream().map(Role::getStringName).toList();
+        var roles = user.isCustomer() ? java.util.List.of("ROLE_CUSTOMER")
+                : user.getRoles().stream().map(Role::getStringName).toList();
         return new UserResource(user.getId(), user.getEmail(), roles);
     }
 }

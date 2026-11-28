@@ -28,6 +28,11 @@ public class UserPersistenceEntity extends AuditableAbstractPersistenceEntity {
 
     private Instant emailVerifiedAt;
 
+    @Column(length = 20)
+    private String customerTermsVersion;
+
+    private Instant customerTermsAcceptedAt;
+
     @Column(name = "password", nullable = false, length = 120)
     private String password;
 

@@ -18,7 +18,8 @@ public final class ChatOrderPersistenceAssembler {
     public static ChatOrder toDomainFromPersistence(ChatOrderPersistenceEntity entity) {
         if (entity == null) return null;
         List<OrderItem> items = entity.getItems().stream()
-                .map(item -> new OrderItem(item.getProductName(), item.getQuantity(), item.getUnitPrice()))
+                .map(item -> new OrderItem(item.getProductName(), item.getQuantity(), item.getUnitPrice(),
+                        item.getProductId(), item.getProductType()))
                 .toList();
         var order = new ChatOrder();
         order.restoreState(
@@ -46,7 +47,8 @@ public final class ChatOrderPersistenceAssembler {
         entity.setConversationId(order.getConversationId());
         entity.setOrderNumber(order.getOrderNumber());
         entity.setItems(order.getItems().stream()
-                .map(item -> new OrderItemEmbeddable(item.productName(), item.quantity(), item.unitPrice()))
+                .map(item -> new OrderItemEmbeddable(item.productName(), item.quantity(), item.unitPrice(),
+                        item.productId(), item.productType()))
                 .collect(Collectors.toCollection(ArrayList::new)));
         entity.setTotal(order.getTotal());
         entity.setDeliveryAddress(order.getDeliveryAddress());

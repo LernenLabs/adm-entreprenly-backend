@@ -23,4 +23,10 @@ public class OrderItemEmbeddable {
 
     @Column(name = "unit_price")
     private double unitPrice;
+
+    @Column(name = "catalog_product_id")
+    private Long productId;
+
+    @Column(name = "catalog_product_type", length = 10)
+    private String productType;
 }
