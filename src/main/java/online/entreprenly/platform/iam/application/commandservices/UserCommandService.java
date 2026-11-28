@@ -4,6 +4,7 @@ import online.entreprenly.platform.iam.domain.model.aggregates.User;
 import online.entreprenly.platform.iam.domain.model.commands.ChangePasswordCommand;
 import online.entreprenly.platform.iam.domain.model.commands.SignInCommand;
 import online.entreprenly.platform.iam.domain.model.commands.SignUpCommand;
+import online.entreprenly.platform.iam.domain.model.commands.SignUpCustomerCommand;
 import online.entreprenly.platform.shared.application.result.ApplicationError;
 import online.entreprenly.platform.shared.application.result.Result;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -12,6 +13,8 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
  * Application service contract for IAM user commands.
  */
 public interface UserCommandService {
+    Result<User, ApplicationError> handle(SignUpCustomerCommand command);
+
     /**
      * Handles user sign-in.
      *

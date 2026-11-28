@@ -43,6 +43,9 @@ public record ChatOrderResource(
         Instant createdAt,
 
         @Schema(description = "Payment receipt image as a data URL", nullable = true)
-        String receiptImage
+        String receiptImage,
+
+        @Schema(description = "Whether the customer placed this order in the storefront app")
+        boolean storefront
 ) {
 }

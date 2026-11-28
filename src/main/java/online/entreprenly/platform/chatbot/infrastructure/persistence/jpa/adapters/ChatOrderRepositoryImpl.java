@@ -1,6 +1,7 @@
 package online.entreprenly.platform.chatbot.infrastructure.persistence.jpa.adapters;
 
 import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
+import online.entreprenly.platform.chatbot.domain.model.valueobjects.OrderStatus;
 import online.entreprenly.platform.chatbot.domain.repositories.ChatOrderRepository;
 import online.entreprenly.platform.chatbot.infrastructure.persistence.jpa.assemblers.ChatOrderPersistenceAssembler;
 import online.entreprenly.platform.chatbot.infrastructure.persistence.jpa.repositories.ChatOrderPersistenceRepository;
@@ -59,5 +60,10 @@ public class ChatOrderRepositoryImpl implements ChatOrderRepository {
         var saved = persistenceRepository.save(
                 ChatOrderPersistenceAssembler.toPersistenceFromDomain(order));
         return ChatOrderPersistenceAssembler.toDomainFromPersistence(saved);
+    }
+
+    @Override
+    public boolean updateStatusIfPending(Long orderId, OrderStatus status) {
+        return persistenceRepository.updateStatus(orderId, OrderStatus.PENDING, status, java.sql.Timestamp.from(java.time.Instant.now())) == 1;
     }
 }

@@ -93,6 +93,10 @@ public class ChatOrder extends AbstractDomainAggregateRoot<ChatOrder> {
     }
 
     
+    public boolean isStorefront() {
+        return !items.isEmpty() && items.stream().allMatch(item -> item.productId() != null);
+    }
+
     public boolean isPending() {
         return this.status == OrderStatus.PENDING;
     }

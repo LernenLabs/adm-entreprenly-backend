@@ -25,6 +25,10 @@ public class User extends AbstractDomainAggregateRoot<User> {
     @Setter
     private Instant emailVerifiedAt;
     @Setter
+    private String customerTermsVersion;
+    @Setter
+    private Instant customerTermsAcceptedAt;
+    @Setter
     private String password;
     @Setter
     private long sessionVersion;
@@ -69,6 +73,10 @@ public class User extends AbstractDomainAggregateRoot<User> {
         var validatedRoleSet = Role.validateRoleSet(roles);
         this.roles.addAll(validatedRoleSet);
         return this;
+    }
+
+    public boolean isCustomer() {
+        return customerTermsAcceptedAt != null;
     }
 
     public String ownerEmail() {

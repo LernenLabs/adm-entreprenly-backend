@@ -69,6 +69,8 @@ public class ChatOrderCommandServiceImpl implements ChatOrderCommandService {
     public Result<ChatOrder, ApplicationError> handle(UpdateChatOrderCommand command) {
         return orderRepository.findById(command.orderId())
                 .map(order -> {
+                    if (order.isStorefront()) return updateStorefrontOrder(order, command.status());
+
                     var wasConfirmed = order.getStatus() == OrderStatus.CONFIRMED;
                     applyTransition(order, command);
                     var saved = orderRepository.save(order);
@@ -95,6 +97,20 @@ public class ChatOrderCommandServiceImpl implements ChatOrderCommandService {
                         ApplicationError.notFound("ChatOrder", String.valueOf(command.orderId()))));
     }
 
+
+    private Result<ChatOrder, ApplicationError> updateStorefrontOrder(ChatOrder order, OrderStatus status) {
+        if (order.getStatus() == status) return Result.success(order);
+        if (!order.isPending() || (status != OrderStatus.CONFIRMED && status != OrderStatus.CANCELLED)) {
+            return Result.failure(ApplicationError.conflict("Order", "Only pending storefront orders can be confirmed or cancelled"));
+        }
+        if (orderRepository.updateStatusIfPending(order.getId(), status)) {
+            order.changeStatus(status);
+            return Result.success(order);
+        }
+        var latest = orderRepository.findById(order.getId());
+        if (latest.isPresent() && latest.get().getStatus() == status) return Result.success(latest.get());
+        return Result.failure(ApplicationError.conflict("Order", "The store already responded to this order"));
+    }
 
     private void decrementStock(ChatOrder order) {
         conversationQueryService.handle(new GetConversationByIdQuery(order.getConversationId()))

@@ -7,6 +7,7 @@ import online.entreprenly.platform.iam.domain.model.aggregates.User;
 import online.entreprenly.platform.iam.domain.model.commands.ChangePasswordCommand;
 import online.entreprenly.platform.iam.domain.model.commands.SignInCommand;
 import online.entreprenly.platform.iam.domain.model.commands.SignUpCommand;
+import online.entreprenly.platform.iam.domain.model.commands.SignUpCustomerCommand;
 import online.entreprenly.platform.iam.domain.model.events.UserSignedUpEvent;
 import online.entreprenly.platform.iam.domain.model.valueobjects.Roles;
 import online.entreprenly.platform.iam.domain.repositories.RoleRepository;
@@ -75,6 +76,26 @@ public class UserCommandServiceImpl implements UserCommandService {
                     return Result.success(savedUser);
                 })
                 .orElseGet(() -> Result.failure(ApplicationError.unexpected("sign-up", "Created user could not be reloaded")));
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public Result<User, ApplicationError> handle(SignUpCustomerCommand command) {
+        var email = command.email().strip().toLowerCase(java.util.Locale.ROOT);
+        if (!SignUpCustomerCommand.CURRENT_TERMS_VERSION.equals(command.termsVersion())) {
+            return Result.failure(ApplicationError.validationError("termsVersion", "Accept the current customer terms"));
+        }
+        if (command.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            return Result.failure(ApplicationError.validationError("password", "Password exceeds 72 bytes"));
+        }
+        if (userRepository.existsByEmail(email)) {
+            return Result.failure(ApplicationError.conflict("User", "Email already exists"));
+        }
+
+        var customer = new User(email, hashingService.encode(command.password()));
+        customer.setCustomerTermsVersion(command.termsVersion());
+        customer.setCustomerTermsAcceptedAt(java.time.Instant.now());
+        return Result.success(userRepository.save(customer));
     }
 
     @Override

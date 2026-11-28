@@ -76,4 +76,11 @@ public class IamContextFacadeImpl implements IamContextFacade {
     public Long fetchUserIdByOwnerEmail(String email) {
         return users.findByOwnerEmail(email).map(User::getId).orElse(0L);
     }
+
+    @Override
+    public Long lockCustomerIdByEmail(String email) {
+        return users.findByEmailForUpdate(email)
+                .filter(User::isCustomer)
+                .map(User::getId).orElse(0L);
+    }
 }

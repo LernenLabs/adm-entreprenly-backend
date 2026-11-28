@@ -1,6 +1,9 @@
 package online.entreprenly.platform.iam.interfaces.rest;
 
 import online.entreprenly.platform.iam.application.commandservices.UserCommandService;
+import online.entreprenly.platform.iam.domain.model.commands.SignInCommand;
+import online.entreprenly.platform.iam.domain.model.commands.SignUpCustomerCommand;
+import online.entreprenly.platform.iam.interfaces.rest.resources.CustomerSignUpResource;
 import online.entreprenly.platform.iam.interfaces.rest.resources.AuthenticatedUserResource;
 import online.entreprenly.platform.iam.interfaces.rest.resources.SignInResource;
 import online.entreprenly.platform.iam.interfaces.rest.resources.SignUpResource;
@@ -86,8 +89,28 @@ public class AuthenticationController {
         );
     }
 
+    @PostMapping("/customer-sign-in")
+    public ResponseEntity<?> signInCustomer(@Valid @RequestBody SignInResource resource) {
+        var command = new SignInCommand(resource.email().strip().toLowerCase(java.util.Locale.ROOT), resource.password());
+        var authenticated = userCommandService.handle(command).toOptional()
+                .filter(session -> session.getLeft().isCustomer());
+        return authenticated
+                .map(session -> ResponseEntity.ok(
+                        AuthenticatedUserResourceFromEntityAssembler.toResourceFromEntity(session.getLeft(), session.getRight())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+    }
+
+    @PostMapping("/customer-sign-up")
+    public ResponseEntity<?> signUpCustomer(@Valid @RequestBody CustomerSignUpResource resource) {
+        var command = new SignUpCustomerCommand(
+                resource.email(), resource.password(), resource.termsVersion());
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                userCommandService.handle(command), UserResourceFromEntityAssembler::toResourceFromEntity,
+                HttpStatus.CREATED);
+    }
+
     /**
-     * Handles the sign-up request.
+     * Handles the merchant sign-up request.
      * @param signUpResource the sign-up request body with email and password.
      * @return the created user resource with the default assigned role.
      */
