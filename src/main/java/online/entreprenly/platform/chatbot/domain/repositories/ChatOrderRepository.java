@@ -1,6 +1,7 @@
 package online.entreprenly.platform.chatbot.domain.repositories;
 
 import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
+import online.entreprenly.platform.chatbot.domain.model.valueobjects.OrderStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,4 +21,6 @@ public interface ChatOrderRepository {
     long count();
 
     ChatOrder save(ChatOrder order);
+
+    boolean updateStatusIfPending(Long orderId, OrderStatus status);
 }

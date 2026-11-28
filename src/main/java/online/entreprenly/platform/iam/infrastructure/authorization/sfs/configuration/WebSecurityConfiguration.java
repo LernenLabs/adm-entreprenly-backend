@@ -124,7 +124,8 @@ public class WebSecurityConfiguration {
                                 "/swagger-ui/**",
                                 "/swagger-resources/**",
                                 "/webjars/**").permitAll()
-                        .anyRequest().authenticated());
+                        .requestMatchers("/api/v1/customer-orders", "/api/v1/customer-orders/**").hasRole("CUSTOMER")
+                        .anyRequest().hasAnyRole("USER", "ADMIN"));
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(authorizationRequestFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();

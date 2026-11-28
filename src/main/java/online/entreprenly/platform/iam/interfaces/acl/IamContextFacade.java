@@ -24,6 +24,9 @@ public interface IamContextFacade {
      */
     Long fetchUserIdByEmail(String email);
 
+    /** Locks the customer's account for the duration of the calling transaction. */
+    Long lockCustomerIdByEmail(String email);
+
     /**
      * Fetches the email for a user identifier.
      *

@@ -47,6 +47,8 @@ public class ChatbotSseService implements ChatbotEventPublisher {
 
     @Override
     public void publishOrderChanged(ChatOrder order) {
+        // This stream predates storefront accounts and is not scoped to a seller.
+        if (order.isStorefront()) return;
         
         
         Map<String, Object> slim = new LinkedHashMap<>();
