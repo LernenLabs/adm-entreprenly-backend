@@ -87,6 +87,11 @@ public class ChatOrder extends AbstractDomainAggregateRoot<ChatOrder> {
     }
 
     
+    public void recordStorefrontPayment(String method) {
+        paymentMethod = method;
+        status = OrderStatus.CONFIRMED;
+    }
+
     public void confirmDelivery(String deliveryAddress) {
         this.deliveryAddress = deliveryAddress;
         this.status = OrderStatus.WAITING_PAYMENT;

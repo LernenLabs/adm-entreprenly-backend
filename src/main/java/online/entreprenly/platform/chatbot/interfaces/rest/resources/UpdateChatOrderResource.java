@@ -12,6 +12,9 @@ public record UpdateChatOrderResource(
         OrderStatus status,
 
         @Schema(description = "Whether a payment receipt is currently attached", example = "true")
-        boolean hasReceipt
+        boolean hasReceipt,
+
+        @Schema(description = "Merchant-verified payment method for a storefront order", example = "YAPE")
+        String paymentMethod
 ) {
 }

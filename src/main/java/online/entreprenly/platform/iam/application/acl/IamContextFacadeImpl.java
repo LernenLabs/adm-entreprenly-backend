@@ -78,6 +78,14 @@ public class IamContextFacadeImpl implements IamContextFacade {
     }
 
     @Override
+    public String lockMerchantOwnerEmail(Long sellerId) {
+        return users.findById(sellerId)
+                .flatMap(user -> users.findByEmailForUpdate(user.getEmail()))
+                .filter(user -> !user.isCustomer())
+                .map(User::ownerEmail).orElse("");
+    }
+
+    @Override
     public Long lockCustomerIdByEmail(String email) {
         return users.findByEmailForUpdate(email)
                 .filter(User::isCustomer)

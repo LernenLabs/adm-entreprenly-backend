@@ -25,4 +25,13 @@ public interface ChatOrderPersistenceRepository extends JpaRepository<ChatOrderP
             where o.id = :id and o.status = :expectedStatus
             """)
     int updateStatus(Long id, OrderStatus expectedStatus, OrderStatus status, Timestamp updatedAt);
+
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            update ChatOrderPersistenceEntity o
+            set o.status = :confirmed, o.paymentMethod = :paymentMethod, o.updatedAt = :updatedAt
+            where o.id = :id and o.status in (:pending, :confirmed) and o.paymentMethod is null
+            """)
+    int recordStorefrontPayment(Long id, OrderStatus pending, OrderStatus confirmed,
+                                String paymentMethod, Timestamp updatedAt);
 }

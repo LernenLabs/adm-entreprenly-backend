@@ -5,6 +5,8 @@ import online.entreprenly.platform.chatbot.application.internal.outboundservices
 import online.entreprenly.platform.chatbot.application.queryservices.ChatOrderQueryService;
 import online.entreprenly.platform.chatbot.application.queryservices.ConversationQueryService;
 import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
+import online.entreprenly.platform.chatbot.application.internal.commandservices.StorefrontPaymentService;
+import online.entreprenly.platform.chatbot.domain.model.valueobjects.OrderStatus;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetConversationByIdQuery;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetAllChatOrdersQuery;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetChatOrderByIdQuery;
@@ -48,17 +50,20 @@ public class ChatOrdersController {
     private final SellerEmailResolver sellerEmailResolver;
     private final ChatbotSubscriptionGuard subscriptionGuard;
     private final ConversationQueryService conversationQueryService;
+    private final StorefrontPaymentService storefrontPayments;
 
     public ChatOrdersController(ChatOrderCommandService commandService,
                                 ChatOrderQueryService queryService,
                                 SellerEmailResolver sellerEmailResolver,
                                 ChatbotSubscriptionGuard subscriptionGuard,
-                                ConversationQueryService conversationQueryService) {
+                                ConversationQueryService conversationQueryService,
+                                StorefrontPaymentService storefrontPayments) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.sellerEmailResolver = sellerEmailResolver;
         this.subscriptionGuard = subscriptionGuard;
         this.conversationQueryService = conversationQueryService;
+        this.storefrontPayments = storefrontPayments;
     }
 
     @GetMapping
@@ -130,7 +135,9 @@ public class ChatOrdersController {
             return ResponseEntity.notFound().build();
         }
         var command = UpdateChatOrderCommandFromResourceAssembler.toCommandFromResource(orderId, resource);
-        var result = commandService.handle(command);
+        var result = order.get().isStorefront() && resource.status() == OrderStatus.CONFIRMED
+                ? storefrontPayments.confirm(order.get(), resource.paymentMethod())
+                : commandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 result, ChatOrderResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
