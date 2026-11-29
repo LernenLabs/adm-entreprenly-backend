@@ -17,6 +17,9 @@ public interface UnitLotPersistenceRepository extends JpaRepository<UnitLotPersi
 
     List<UnitLotPersistenceEntity> findAllByProductIdAndOwnerEmail(Long productId, String ownerEmail);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<UnitLotPersistenceEntity> findByProductIdAndOwnerEmailOrderByEntryDateAscIdAsc(Long productId, String ownerEmail);
+
     Optional<UnitLotPersistenceEntity> findByIdAndOwnerEmail(Long id, String ownerEmail);
 
     boolean existsByIdAndOwnerEmail(Long id, String ownerEmail);

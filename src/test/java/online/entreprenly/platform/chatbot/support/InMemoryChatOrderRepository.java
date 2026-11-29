@@ -66,4 +66,13 @@ public class InMemoryChatOrderRepository implements ChatOrderRepository {
         order.changeStatus(status);
         return true;
     }
+
+    @Override
+    public synchronized boolean recordStorefrontPayment(Long orderId, String paymentMethod) {
+        var order = store.get(orderId);
+        if (order == null || order.getPaymentMethod() != null
+                || !(order.isPending() || order.getStatus() == OrderStatus.CONFIRMED)) return false;
+        order.recordStorefrontPayment(paymentMethod);
+        return true;
+    }
 }

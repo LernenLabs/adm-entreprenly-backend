@@ -34,6 +34,18 @@ public class SalesContextFacadeImpl implements SalesContextFacade {
     }
 
     @Override
+    public boolean registerStorefrontSale(String ownerEmail, Long sellerId, String paymentMethod,
+                                          List<StorefrontLine> lines) {
+        var items = lines.stream().map(line -> {
+            boolean byWeight = "weight".equals(line.productType());
+            return SaleItem.of(line.productId(), line.productName(), byWeight ? null : line.quantity(),
+                    byWeight ? (double) line.quantity() : null, line.unitPrice());
+        }).toList();
+        return saleCommandService.handle(new CreateSaleCommand(ownerEmail, sellerId, items,
+                PaymentMethod.valueOf(paymentMethod), null, SaleStatus.COMPLETED)).isSuccess();
+    }
+
+    @Override
     public boolean registerChatSale(String ownerEmail, Long sellerId, List<ChatSaleLine> lines, double total) {
         if (ownerEmail == null || ownerEmail.isBlank() || sellerId == null || lines == null || lines.isEmpty()) {
             return false;
