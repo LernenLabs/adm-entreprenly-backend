@@ -103,7 +103,7 @@ public class AuthenticationController {
     @PostMapping("/customer-sign-up")
     public ResponseEntity<?> signUpCustomer(@Valid @RequestBody CustomerSignUpResource resource) {
         var command = new SignUpCustomerCommand(
-                resource.email(), resource.password(), resource.termsVersion());
+                resource.email(), resource.password(), resource.termsVersion(), resource.name(), resource.lastName(), resource.phone());
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 userCommandService.handle(command), UserResourceFromEntityAssembler::toResourceFromEntity,
                 HttpStatus.CREATED);

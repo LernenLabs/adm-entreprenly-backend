@@ -4,6 +4,8 @@ import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
 import online.entreprenly.platform.chatbot.interfaces.rest.resources.ChatOrderResource;
 import online.entreprenly.platform.chatbot.interfaces.rest.resources.OrderItemResource;
 
+import online.entreprenly.platform.iam.interfaces.acl.IamContextFacade.CustomerContact;
+
 import java.util.List;
 
 
@@ -13,6 +15,10 @@ public final class ChatOrderResourceFromEntityAssembler {
     }
 
     public static ChatOrderResource toResourceFromEntity(ChatOrder order) {
+        return toResourceFromEntity(order, null);
+    }
+
+    public static ChatOrderResource toResourceFromEntity(ChatOrder order, CustomerContact contact) {
         List<OrderItemResource> items = order.getItems().stream()
                 .map(item -> new OrderItemResource(item.productName(), item.quantity(), item.unitPrice()))
                 .toList();
@@ -29,6 +35,8 @@ public final class ChatOrderResourceFromEntityAssembler {
                 order.getRejectionCount(),
                 order.getCreatedAt(),
                 order.getReceiptImage(),
-                order.isStorefront());
+                order.isStorefront(),
+                contact != null ? contact.name() : null,
+                contact != null ? contact.phone() : null);
     }
 }

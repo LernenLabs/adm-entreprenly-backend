@@ -48,6 +48,12 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public List<User> findAllById(Iterable<Long> ids) {
+        return userPersistenceRepository.findAllById(ids).stream()
+                .map(UserPersistenceAssembler::toDomainFromPersistence).toList();
+    }
+
+    @Override
     public User save(User user) {
         var saved = userPersistenceRepository.save(UserPersistenceAssembler.toPersistenceFromDomain(user));
         return UserPersistenceAssembler.toDomainFromPersistence(saved);

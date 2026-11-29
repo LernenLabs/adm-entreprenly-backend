@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -97,6 +98,17 @@ public class CustomerOrderService {
                 .map(link -> orders.findById(link.getOrderId()).orElse(null))
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, IamContextFacade.CustomerContact> contactsFor(List<ChatOrder> sellerOrders) {
+        var ids = sellerOrders.stream().filter(ChatOrder::isStorefront).map(ChatOrder::getId).toList();
+        if (ids.isEmpty()) return Map.of();
+        var orderLinks = links.findAllById(ids);
+        var contacts = iam.customerContacts(orderLinks.stream()
+                .map(CustomerOrderLink::getCustomerId).collect(Collectors.toSet()));
+        return orderLinks.stream().filter(link -> contacts.containsKey(link.getCustomerId()))
+                .collect(Collectors.toMap(CustomerOrderLink::getOrderId, link -> contacts.get(link.getCustomerId())));
     }
 
     public record Line(Long id, String productType, int quantity) {}

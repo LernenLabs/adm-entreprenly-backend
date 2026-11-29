@@ -29,6 +29,12 @@ public class User extends AbstractDomainAggregateRoot<User> {
     @Setter
     private Instant customerTermsAcceptedAt;
     @Setter
+    private String customerName;
+    @Setter
+    private String customerLastName;
+    @Setter
+    private String customerPhone;
+    @Setter
     private String password;
     @Setter
     private long sessionVersion;
