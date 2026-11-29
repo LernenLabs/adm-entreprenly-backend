@@ -16,6 +16,7 @@ public interface UserRepository {
     Optional<User> findByOwnerEmail(String email);
 
     List<User> findAll();
+    List<User> findAllById(Iterable<Long> ids);
 
     User save(User user);
 

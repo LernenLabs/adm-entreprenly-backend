@@ -40,6 +40,10 @@ class StorefrontOrdersTest {
         mvc.perform(post(SIGNUP).contentType("application/json")
                 .content(credentials("no-terms@example.com")))
                 .andExpect(status().isBadRequest());
+        var incomplete = credentials("incomplete-contact@example.com")
+                .replace("}", ",\"termsVersion\":\"1\",\"name\":\"Ana\"}");
+        mvc.perform(post(SIGNUP).contentType("application/json").content(incomplete))
+                .andExpect(status().isBadRequest());
         var buyer = customer("role-check@example.com");
         mvc.perform(get("/api/v1/chat-orders").header("Authorization", buyer))
                 .andExpect(status().isForbidden());
@@ -50,7 +54,7 @@ class StorefrontOrdersTest {
     void submitsMultipleProductsOnceAndShowsStatusOnlyToTheBuyer() throws Exception {
         var owner = merchant("test.beta@entreprenly.online");
         var anotherMerchant = merchant("another-merchant@example.com");
-        var first = customer("first-buyer@example.com");
+        var first = customer("first-buyer@example.com", ",\"name\":\"Ana María\",\"lastName\":\"López Ruiz\",\"phone\":\"+51912345678\"");
         var other = customer("other-buyer@example.com");
         var catalog = json.readTree(mvc.perform(get("/api/v1/public-catalog"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -75,6 +79,7 @@ class StorefrontOrdersTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.customerPhone").doesNotExist())
                 .andReturn().getResponse().getContentAsString());
         mvc.perform(post(ORDERS).header("Authorization", first).contentType("application/json").content(order))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(created.path("id").asLong()));
@@ -85,10 +90,17 @@ class StorefrontOrdersTest {
                 .andExpect(jsonPath("$[0].status").value("PENDING"));
 
         var orderPath = "/api/v1/chat-orders/" + created.path("id").asLong();
+        mvc.perform(get(orderPath).header("Authorization", owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerName").value("Ana María López Ruiz"))
+                .andExpect(jsonPath("$.customerPhone").value("+51912345678"));
+        mvc.perform(get("/api/v1/chat-orders").header("Authorization", owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].customerName").value("Ana María López Ruiz"));
         var confirm = """
                 {"status":"CONFIRMED","hasReceipt":false}
                 """;
         mvc.perform(get(orderPath).header("Authorization", anotherMerchant)).andExpect(status().isNotFound());
+        mvc.perform(get(orderPath).header("Authorization", other)).andExpect(status().isForbidden());
         mvc.perform(put(orderPath).header("Authorization", anotherMerchant)
                 .contentType("application/json").content(confirm)).andExpect(status().isNotFound());
         mvc.perform(put(orderPath).header("Authorization", owner).contentType("application/json").content(confirm))
@@ -144,6 +156,38 @@ class StorefrontOrdersTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
     }
 
+    @Test
+    void customerUpdatesOwnNameAndChangesPasswordUsingExistingSecurityFlow() throws Exception {
+        var buyer = customer("customer-profile@example.com");
+        var other = customer("unchanged-profile@example.com");
+        var merchantSession = merchant("merchant-profile@example.com");
+        var account = "/api/v1/customers/me";
+        mvc.perform(get(account).header("Authorization", merchantSession)).andExpect(status().isForbidden());
+        mvc.perform(get(account).header("Authorization", buyer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value(""));
+        mvc.perform(put(account).header("Authorization", buyer).contentType("application/json")
+                .content("{\"name\":\"  Ana López  \",\"email\":\"unchanged-profile@example.com\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Ana López"))
+                .andExpect(jsonPath("$.email").value("customer-profile@example.com"));
+        mvc.perform(put(account).header("Authorization", buyer).contentType("application/json")
+                .content("""
+                        {"name":"Ana", "lastName":"López Ruiz", "phone":"+51 912 345 678"}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.lastName").value("López Ruiz"))
+                .andExpect(jsonPath("$.phone").value("+51912345678"));
+        mvc.perform(get(account).header("Authorization", other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value(""));
+        String newPassword = "NewCustomerPassword123!";
+        mvc.perform(put("/api/v1/users/me/password").header("Authorization", buyer).contentType("application/json")
+                .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + newPassword + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/authentication/customer-sign-in").contentType("application/json")
+                .content(credentials("customer-profile@example.com"))).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/authentication/customer-sign-in").contentType("application/json")
+                .content(credentials("customer-profile@example.com").replace(PASSWORD, newPassword)))
+                .andExpect(status().isOk());
+    }
+
     private JsonNode publicCatalog() throws Exception {
         return json.readTree(mvc.perform(get("/api/v1/public-catalog")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
@@ -173,9 +217,13 @@ class StorefrontOrdersTest {
     }
 
     private String customer(String email) throws Exception {
+        return customer(email, "");
+    }
+
+    private String customer(String email, String profileFields) throws Exception {
         var body = credentials(email);
         mvc.perform(post(SIGNUP).contentType("application/json")
-                .content(body.substring(0, body.length() - 1) + ",\"termsVersion\":\"1\"}"))
+                .content(body.substring(0, body.length() - 1) + ",\"termsVersion\":\"1\"" + profileFields + "}"))
                 .andExpect(status().isCreated());
         var response = mvc.perform(post("/api/v1/authentication/customer-sign-in")
                 .contentType("application/json").content(body))

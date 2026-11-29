@@ -86,6 +86,16 @@ public class IamContextFacadeImpl implements IamContextFacade {
     }
 
     @Override
+    public java.util.Map<Long, CustomerContact> customerContacts(java.util.Set<Long> customerIds) {
+        return users.findAllById(customerIds).stream().filter(User::isCustomer)
+                .collect(java.util.stream.Collectors.toMap(User::getId, user -> {
+                    var name = java.util.stream.Stream.of(user.getCustomerName(), user.getCustomerLastName())
+                            .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.joining(" "));
+                    return new CustomerContact(name.isBlank() ? null : name, user.getCustomerPhone());
+                }));
+    }
+
+    @Override
     public Long lockCustomerIdByEmail(String email) {
         return users.findByEmailForUpdate(email)
                 .filter(User::isCustomer)

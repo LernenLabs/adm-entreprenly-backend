@@ -92,10 +92,56 @@ public class UserCommandServiceImpl implements UserCommandService {
             return Result.failure(ApplicationError.conflict("User", "Email already exists"));
         }
 
+        var phone = normalizePhone(command.phone());
+        boolean hasContact = command.name() != null || command.lastName() != null || phone != null;
+        if (hasContact && !validContact(command.name(), command.lastName(), phone)) {
+            return Result.failure(ApplicationError.validationError("contact", "Enter a name, surname and valid phone"));
+        }
         var customer = new User(email, hashingService.encode(command.password()));
+        if (hasContact) {
+            customer.setCustomerName(command.name().strip());
+            customer.setCustomerLastName(command.lastName().strip());
+            customer.setCustomerPhone(phone);
+        }
         customer.setCustomerTermsVersion(command.termsVersion());
         customer.setCustomerTermsAcceptedAt(java.time.Instant.now());
         return Result.success(userRepository.save(customer));
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public Result<User, ApplicationError> updateCustomerProfile(String email, String name, String lastName, String phone) {
+        if (!validName(name)) {
+            return Result.failure(ApplicationError.validationError("name", "Enter a name of up to 80 characters"));
+        }
+        var normalizedPhone = normalizePhone(phone);
+        boolean updatesContact = lastName != null || phone != null;
+        if (updatesContact && !validContact(name, lastName, normalizedPhone)) {
+            return Result.failure(ApplicationError.validationError("contact", "Enter a name, surname and valid phone"));
+        }
+        return userRepository.findByEmailForUpdate(email).filter(User::isCustomer)
+                .<Result<User, ApplicationError>>map(user -> {
+                    user.setCustomerName(name.strip());
+                    if (updatesContact) {
+                        user.setCustomerLastName(lastName.strip());
+                        user.setCustomerPhone(normalizedPhone);
+                    }
+                    return Result.success(userRepository.save(user));
+                })
+                .orElseGet(() -> Result.failure(ApplicationError.notFound("Customer", email)));
+    }
+
+    private static boolean validName(String name) {
+        return name != null && !name.isBlank() && name.strip().length() <= 80;
+    }
+
+    private static String normalizePhone(String phone) {
+        return phone == null ? null : phone.replaceAll("[\\s().-]", "");
+    }
+
+    private static boolean validContact(String name, String lastName, String phone) {
+        return validName(name) && validName(lastName)
+                && phone != null && phone.matches("\\+?[0-9]{7,15}");
     }
 
     @Override

@@ -15,6 +15,8 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
 public interface UserCommandService {
     Result<User, ApplicationError> handle(SignUpCustomerCommand command);
 
+    Result<User, ApplicationError> updateCustomerProfile(String email, String name, String lastName, String phone);
+
     /**
      * Handles user sign-in.
      *
