@@ -22,6 +22,9 @@ public final class UserPersistenceAssembler {
         domain.setEmailVerifiedAt(entity.getEmailVerifiedAt());
         domain.setCustomerTermsVersion(entity.getCustomerTermsVersion());
         domain.setCustomerTermsAcceptedAt(entity.getCustomerTermsAcceptedAt());
+        domain.setCustomerName(entity.getCustomerName());
+        domain.setCustomerLastName(entity.getCustomerLastName());
+        domain.setCustomerPhone(entity.getCustomerPhone());
         domain.setPassword(entity.getPassword());
         domain.setSessionVersion(entity.getSessionVersion());
         domain.setRetainedSessionId(entity.getRetainedSessionId());
@@ -44,6 +47,9 @@ public final class UserPersistenceAssembler {
         entity.setEmailVerifiedAt(user.getEmailVerifiedAt());
         entity.setCustomerTermsVersion(user.getCustomerTermsVersion());
         entity.setCustomerTermsAcceptedAt(user.getCustomerTermsAcceptedAt());
+        entity.setCustomerName(user.getCustomerName());
+        entity.setCustomerLastName(user.getCustomerLastName());
+        entity.setCustomerPhone(user.getCustomerPhone());
         entity.setPassword(user.getPassword());
         entity.setSessionVersion(user.getSessionVersion());
         entity.setRetainedSessionId(user.getRetainedSessionId());

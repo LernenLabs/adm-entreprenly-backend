@@ -46,6 +46,9 @@ public record ChatOrderResource(
         String receiptImage,
 
         @Schema(description = "Whether the customer placed this order in the storefront app")
-        boolean storefront
+        boolean storefront,
+
+        String customerName,
+        String customerPhone
 ) {
 }

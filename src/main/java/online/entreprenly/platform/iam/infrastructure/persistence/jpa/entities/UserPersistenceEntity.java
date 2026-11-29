@@ -33,6 +33,15 @@ public class UserPersistenceEntity extends AuditableAbstractPersistenceEntity {
 
     private Instant customerTermsAcceptedAt;
 
+    @Column(length = 80)
+    private String customerName;
+
+    @Column(length = 80)
+    private String customerLastName;
+
+    @Column(length = 16)
+    private String customerPhone;
+
     @Column(name = "password", nullable = false, length = 120)
     private String password;
 

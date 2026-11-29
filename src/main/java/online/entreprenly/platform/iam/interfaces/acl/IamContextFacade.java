@@ -41,4 +41,8 @@ public interface IamContextFacade {
     String fetchOwnerEmailByUserId(Long userId);
 
     Long fetchUserIdByOwnerEmail(String email);
+
+    java.util.Map<Long, CustomerContact> customerContacts(java.util.Set<Long> customerIds);
+
+    record CustomerContact(String name, String phone) {}
 }

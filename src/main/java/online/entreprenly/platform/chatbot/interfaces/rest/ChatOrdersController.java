@@ -6,6 +6,7 @@ import online.entreprenly.platform.chatbot.application.queryservices.ChatOrderQu
 import online.entreprenly.platform.chatbot.application.queryservices.ConversationQueryService;
 import online.entreprenly.platform.chatbot.domain.model.aggregates.ChatOrder;
 import online.entreprenly.platform.chatbot.application.internal.commandservices.StorefrontPaymentService;
+import online.entreprenly.platform.chatbot.application.internal.commandservices.CustomerOrderService;
 import online.entreprenly.platform.chatbot.domain.model.valueobjects.OrderStatus;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetConversationByIdQuery;
 import online.entreprenly.platform.chatbot.domain.model.queries.GetAllChatOrdersQuery;
@@ -51,19 +52,22 @@ public class ChatOrdersController {
     private final ChatbotSubscriptionGuard subscriptionGuard;
     private final ConversationQueryService conversationQueryService;
     private final StorefrontPaymentService storefrontPayments;
+    private final CustomerOrderService customerOrders;
 
     public ChatOrdersController(ChatOrderCommandService commandService,
                                 ChatOrderQueryService queryService,
                                 SellerEmailResolver sellerEmailResolver,
                                 ChatbotSubscriptionGuard subscriptionGuard,
                                 ConversationQueryService conversationQueryService,
-                                StorefrontPaymentService storefrontPayments) {
+                                StorefrontPaymentService storefrontPayments,
+                                CustomerOrderService customerOrders) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.sellerEmailResolver = sellerEmailResolver;
         this.subscriptionGuard = subscriptionGuard;
         this.conversationQueryService = conversationQueryService;
         this.storefrontPayments = storefrontPayments;
+        this.customerOrders = customerOrders;
     }
 
     @GetMapping
@@ -74,8 +78,10 @@ public class ChatOrdersController {
         if (!subscriptionGuard.canAccess(authentication)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         var sellerId = sellerEmailResolver.resolveSellerId(
                 authentication != null ? authentication.getName() : "").orElse(0L);
-        var orders = queryService.handle(new GetAllChatOrdersQuery(sellerId)).stream()
-                .map(ChatOrderResourceFromEntityAssembler::toResourceFromEntity)
+        var sellerOrders = queryService.handle(new GetAllChatOrdersQuery(sellerId));
+        var contacts = customerOrders.contactsFor(sellerOrders);
+        var orders = sellerOrders.stream()
+                .map(order -> ChatOrderResourceFromEntityAssembler.toResourceFromEntity(order, contacts.get(order.getId())))
                 .toList();
         return ResponseEntity.ok(orders);
     }
@@ -94,7 +100,7 @@ public class ChatOrdersController {
         if (!subscriptionGuard.canAccess(authentication)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return queryService.handle(new GetChatOrderByIdQuery(orderId))
                 .filter(order -> canAccessOrder(order, authentication))
-                .map(ChatOrderResourceFromEntityAssembler::toResourceFromEntity)
+                .map(this::withContact)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -139,7 +145,12 @@ public class ChatOrdersController {
                 ? storefrontPayments.confirm(order.get(), resource.paymentMethod())
                 : commandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(
-                result, ChatOrderResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
+                result, this::withContact, HttpStatus.OK);
+    }
+
+    private ChatOrderResource withContact(ChatOrder order) {
+        var contact = customerOrders.contactsFor(List.of(order)).get(order.getId());
+        return ChatOrderResourceFromEntityAssembler.toResourceFromEntity(order, contact);
     }
 
     private boolean canAccessOrder(ChatOrder order, Authentication authentication) {
