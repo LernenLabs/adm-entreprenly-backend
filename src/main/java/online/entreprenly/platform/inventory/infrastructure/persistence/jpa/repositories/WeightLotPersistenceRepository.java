@@ -16,6 +16,9 @@ public interface WeightLotPersistenceRepository extends JpaRepository<WeightLotP
 
     List<WeightLotPersistenceEntity> findAllByProductIdAndOwnerEmail(Long productId, String ownerEmail);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<WeightLotPersistenceEntity> findByProductIdAndOwnerEmailOrderByEntryDateAscIdAsc(Long productId, String ownerEmail);
+
     Optional<WeightLotPersistenceEntity> findByIdAndOwnerEmail(Long id, String ownerEmail);
 
     boolean existsByIdAndOwnerEmail(Long id, String ownerEmail);

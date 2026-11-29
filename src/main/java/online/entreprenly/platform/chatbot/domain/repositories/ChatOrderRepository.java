@@ -23,4 +23,6 @@ public interface ChatOrderRepository {
     ChatOrder save(ChatOrder order);
 
     boolean updateStatusIfPending(Long orderId, OrderStatus status);
+
+    boolean recordStorefrontPayment(Long orderId, String paymentMethod);
 }

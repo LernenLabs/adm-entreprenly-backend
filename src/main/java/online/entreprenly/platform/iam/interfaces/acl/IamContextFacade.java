@@ -27,6 +27,9 @@ public interface IamContextFacade {
     /** Locks the customer's account for the duration of the calling transaction. */
     Long lockCustomerIdByEmail(String email);
 
+    /** Locks the merchant row until the calling transaction finishes and returns its owner email. */
+    String lockMerchantOwnerEmail(Long sellerId);
+
     /**
      * Fetches the email for a user identifier.
      *

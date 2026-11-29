@@ -66,4 +66,10 @@ public class ChatOrderRepositoryImpl implements ChatOrderRepository {
     public boolean updateStatusIfPending(Long orderId, OrderStatus status) {
         return persistenceRepository.updateStatus(orderId, OrderStatus.PENDING, status, java.sql.Timestamp.from(java.time.Instant.now())) == 1;
     }
+
+    @Override
+    public boolean recordStorefrontPayment(Long orderId, String paymentMethod) {
+        return persistenceRepository.recordStorefrontPayment(orderId, OrderStatus.PENDING, OrderStatus.CONFIRMED,
+                paymentMethod, java.sql.Timestamp.from(java.time.Instant.now())) == 1;
+    }
 }

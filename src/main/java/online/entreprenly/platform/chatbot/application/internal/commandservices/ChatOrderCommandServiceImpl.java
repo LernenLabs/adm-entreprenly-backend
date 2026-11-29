@@ -100,8 +100,8 @@ public class ChatOrderCommandServiceImpl implements ChatOrderCommandService {
 
     private Result<ChatOrder, ApplicationError> updateStorefrontOrder(ChatOrder order, OrderStatus status) {
         if (order.getStatus() == status) return Result.success(order);
-        if (!order.isPending() || (status != OrderStatus.CONFIRMED && status != OrderStatus.CANCELLED)) {
-            return Result.failure(ApplicationError.conflict("Order", "Only pending storefront orders can be confirmed or cancelled"));
+        if (!order.isPending() || status != OrderStatus.CANCELLED) {
+            return Result.failure(ApplicationError.conflict("Order", "Only pending storefront orders can be cancelled"));
         }
         if (orderRepository.updateStatusIfPending(order.getId(), status)) {
             order.changeStatus(status);

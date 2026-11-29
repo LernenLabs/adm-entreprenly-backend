@@ -20,4 +20,9 @@ public interface SalesContextFacade {
      * @return {@code true} when the sale was registered, {@code false} otherwise
      */
     boolean registerChatSale(String ownerEmail, Long sellerId, List<ChatSaleLine> lines, double total);
+
+    boolean registerStorefrontSale(String ownerEmail, Long sellerId, String paymentMethod, List<StorefrontLine> lines);
+
+    record StorefrontLine(Long productId, String productName, String productType, int quantity, double unitPrice) {}
+
 }
